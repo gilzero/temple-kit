@@ -1,6 +1,6 @@
 {
   "name": "@gilzero/temple-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared foundation modules for the temple-walk browser games",
   "private": true,
   "type": "module",
@@ -24,6 +24,7 @@
     "./guanyin-face": "./src/guanyin-face.ts",
     "./hall-hangings": "./src/hall-hangings.ts",
     "./logger": "./src/logger.ts",
+    "./lotus-blossom": "./src/lotus-blossom.ts",
     "./maple-foliage": "./src/maple-foliage.ts",
     "./movement-wheel": "./src/movement-wheel.ts",
     "./novice-shadows": "./src/novice-shadows.ts",

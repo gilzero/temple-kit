@@ -52,3 +52,27 @@ test("a refused browser store keeps values for the visit", () => {
     "Temple storage unavailable",
   ]);
 });
+
+test("failed overwrite and failed removal do not resurrect stale stored values", () => {
+  const backing = new Map<string, string>([
+    ["temple.lang", "zh"],
+    ["temple.note", "old"],
+  ]);
+  const flaky = {
+    getItem: (key: string) => backing.get(key) ?? null,
+    setItem: () => {
+      throw new Error("quota");
+    },
+    removeItem: () => {
+      throw new Error("denied");
+    },
+  };
+  const { logger } = silent();
+  withGlobals({ localStorage: flaky, sessionStorage: memoryStorage() }, () => {
+    const store = createPreferenceStore({ prefix: "temple.", logger });
+    store.write("lang", "en");
+    expect(store.read("lang")).toBe("en");
+    store.remove("note");
+    expect(store.read("note")).toBeNull();
+  });
+});

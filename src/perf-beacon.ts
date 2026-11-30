@@ -46,7 +46,7 @@ export interface PerfEnvironment {
   signals(): DeviceSignals;
   send(endpoint: string, body: string): boolean;
   /** Call `listener` whenever the page may be about to go away. */
-  onLeave(listener: () => void): void;
+  onLeave(listener: () => void): void | (() => void);
   /** Report each frame interval in ms until the returned stop runs. */
   frames(listener: (ms: number) => void): () => void;
 }
@@ -61,6 +61,8 @@ export interface PerfBeaconOptions {
   endpoint?: string;
   windowMs?: number;
   initialTier?: string;
+  /** Disable the built-in rAF sampler when the game feeds drawn frames itself. */
+  autoFrames?: boolean;
   random?: () => number;
   environment?: PerfEnvironment;
 }
@@ -71,6 +73,8 @@ export interface PerfBeacon {
   tier(label: string): void;
   firstFrame(): void;
   interactive(): void;
+  /** Record one drawn frame interval in ms (for custom-paced render loops). */
+  frame(ms: number): void;
   context(state: ContextState): void;
   /** Count WebGL context losses and restores on a canvas. */
   watchCanvas(canvas: EventTarget): void;
@@ -249,10 +253,15 @@ export function browserEnvironment(): PerfEnvironment {
     send: (endpoint, body) =>
       nav.sendBeacon(endpoint, new Blob([body], { type: "application/json" })),
     onLeave(listener) {
-      document.addEventListener("visibilitychange", () => {
+      const onVisibility = () => {
         if (document.visibilityState === "hidden") listener();
-      });
+      };
+      document.addEventListener("visibilitychange", onVisibility);
       addEventListener("pagehide", listener);
+      return () => {
+        document.removeEventListener("visibilitychange", onVisibility);
+        removeEventListener("pagehide", listener);
+      };
     },
     frames(listener) {
       let last: number | undefined;
@@ -280,6 +289,7 @@ const quietBeacon: PerfBeacon = {
   tier: () => undefined,
   firstFrame: () => undefined,
   interactive: () => undefined,
+  frame: () => undefined,
   context: () => undefined,
   watchCanvas: () => undefined,
   flush: () => undefined,
@@ -303,6 +313,7 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
   const env = environment;
   const endpoint = options.endpoint ?? "/api/perf";
   const windowMs = options.windowMs ?? defaultWindowMs;
+  const autoFrames = options.autoFrames ?? true;
   let renderer: RendererKind = options.renderer ?? "webgl";
   let tier = tierLabel(options.initialTier ?? "full");
   let device: PerfDevice | undefined;
@@ -310,16 +321,20 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
   let batches = 0;
   let active = true;
   let stopFrames: (() => void) | undefined;
+  let stopLeave: (() => void) | undefined;
   const reached = new Set<LoadMilestone>();
   const frames = new Float32Array(frameCapacity);
   let frameCount = 0;
-  let windowStart = 0;
+  let windowStart: number | undefined;
 
   const seconds = () => tenth(Math.min(limits.seconds, env.now() / 1000));
 
   function stop() {
     active = false;
     stopFrames?.();
+    stopFrames = undefined;
+    stopLeave?.();
+    stopLeave = undefined;
     queue = [];
   }
 
@@ -389,6 +404,7 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
       if (ms > 0 && ms <= limits.frameMs && frameCount < frameCapacity)
         frames[frameCount++] = ms;
       const now = env.now();
+      if (windowStart === undefined) windowStart = now;
       if (now - windowStart < windowMs) return;
       windowStart = now;
       closeWindow(1);
@@ -401,9 +417,9 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
       reached.add(name);
       const ms = Math.round(Math.min(limits.loadMs, env.now()));
       push({ kind: "load", t: seconds(), tier, milestone: name, ms });
-      if (name === "first-frame" && !stopFrames) {
+      if (name === "first-frame") {
         windowStart = env.now();
-        stopFrames = env.frames(frame);
+        if (autoFrames && !stopFrames) stopFrames = env.frames(frame);
       }
     });
   }
@@ -417,7 +433,8 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
 
   guard(() => {
     push({ kind: "session", t: seconds(), tier });
-    env.onLeave(flush);
+    const leaveCleanup = env.onLeave(flush);
+    if (leaveCleanup) stopLeave = leaveCleanup;
   });
 
   const beacon: PerfBeacon = {
@@ -436,6 +453,7 @@ export function createPerfBeacon(options: PerfBeaconOptions): PerfBeacon {
     },
     firstFrame: () => milestone("first-frame"),
     interactive: () => milestone("interactive"),
+    frame,
     context: (state) =>
       guard(() => push({ kind: "context", t: seconds(), tier, state })),
     watchCanvas(canvas) {

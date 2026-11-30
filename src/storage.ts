@@ -51,6 +51,7 @@ export function createPreferenceStore({
     try {
       area(session).removeItem(storageKey(key));
     } catch (error) {
+      unsaved.add(scope);
       logger.warn("Temple preference removal unavailable", { error });
     }
   }

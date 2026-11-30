@@ -227,3 +227,34 @@ test("a failing environment stops the beacon without throwing", () => {
   expect(() => beacon.tier("low")).not.toThrow();
   expect(warnings).toEqual(["Perf beacon stopped"]);
 });
+
+test("manual frame feeding avoids starting an independent rAF stream", () => {
+  let framesStarted = 0;
+  const { environment, sent, state, hide } = fakeEnvironment();
+  const beacon = createPerfBeacon({
+    game: "zen",
+    build: "1.0.18",
+    logger: silent,
+    random: () => 0,
+    autoFrames: false,
+    environment: {
+      ...environment,
+      frames(listener) {
+        framesStarted++;
+        return environment.frames(listener);
+      },
+    },
+  });
+  state.now = 500;
+  beacon.firstFrame();
+  expect(framesStarted).toBe(0);
+  for (let i = 0; i < 40; i++) {
+    state.now += 20;
+    beacon.frame(20);
+  }
+  hide();
+  expect(sent).toHaveLength(1);
+  const batch = parsePerfBatch(JSON.parse(sent[0]!));
+  const frameEvent = batch.events.find((e) => e.kind === "frames");
+  expect(frameEvent).toMatchObject({ p50: 20, p95: 20, n: 40 });
+});

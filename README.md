@@ -33,6 +33,7 @@ import { createPreferenceStore } from "@gilzero/temple-kit/storage";
 | `guanyin-face`      | carve downcast eyes and features            |
 | `hall-hangings`     | suspend brocade lotus temple hangings       |
 | `logger`            | injectable sink for recoverable failures    |
+| `lotus-blossom`     | shape lotus petals and stamens              |
 | `maple-foliage`     | light painted leaves in wind                |
 | `movement-wheel`    | track directional thumb movement            |
 | `novice-shadows`    | ground the novice during practice           |

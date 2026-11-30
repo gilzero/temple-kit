@@ -150,30 +150,57 @@ export function bindMovementWheel(
     wheel.dataset.active = "true";
     track(event);
   }
-  wheel.addEventListener("pointerdown", begin);
-  surround?.addEventListener("pointerdown", (event) => {
+  const bound = new AbortController();
+  let surroundBound: AbortController | undefined;
+
+  function onSurroundDown(event: PointerEvent) {
     if (event.pointerType !== "mouse") begin(event);
-  });
+  }
+
+  function setSurround(next?: HTMLElement) {
+    surroundBound?.abort();
+    surroundBound = undefined;
+    if (!next || bound.signal.aborted) return;
+    surroundBound = new AbortController();
+    next.addEventListener("pointerdown", onSurroundDown, {
+      signal: surroundBound.signal,
+    });
+  }
+
+  const { signal } = bound;
+  wheel.addEventListener("pointerdown", begin, { signal });
+  setSurround(surround);
   // Pending capture can be taken away before the browser sends gotpointercapture.
-  window.addEventListener("pointermove", track, true);
+  window.addEventListener("pointermove", track, { capture: true, signal });
   function release(event: PointerEvent) {
     if (event.pointerId === pointer) reset();
   }
-  window.addEventListener("pointerup", release, true);
-  window.addEventListener("pointercancel", release, true);
-  wheel.addEventListener("lostpointercapture", release);
-  window.addEventListener("blur", reset);
-  window.addEventListener("pagehide", reset);
-  window.addEventListener("resize", reset);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) reset();
-  });
+  window.addEventListener("pointerup", release, { capture: true, signal });
+  window.addEventListener("pointercancel", release, { capture: true, signal });
+  wheel.addEventListener("lostpointercapture", release, { signal });
+  window.addEventListener("blur", reset, { signal });
+  window.addEventListener("pagehide", reset, { signal });
+  window.addEventListener("resize", reset, { signal });
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) reset();
+    },
+    { signal },
+  );
 
   return {
     reset,
     setEnabled(value: boolean) {
       enabled = value;
       if (!enabled) reset();
+    },
+    setSurround,
+    unbind() {
+      reset();
+      surroundBound?.abort();
+      surroundBound = undefined;
+      bound.abort();
     },
   };
 }
