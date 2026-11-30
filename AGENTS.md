@@ -4,8 +4,8 @@ Guidance for coding agents working on `@gilzero/temple-kit`.
 
 ## Purpose
 
-Shared, game-agnostic foundation modules for the temple-walk games in `/Users/apple/gilzero.dev/` (`kaiyuan`, `jing-an`, and later `xichan`).
-The games install the kit from GitHub (`git+ssh://git@github.com/gilzero/temple-kit.git#vX.Y.Z`; Bun fetches `github:` specs through the API tarball endpoint, which 404s for private repos). This is not a monorepo. Never add workspace links between repos.
+Shared, game-agnostic foundation modules for the temple-walk games in `/Users/apple/gilzero.dev/` (`kaiyuan`, `polin`, `xichan`, `zen`, `jing-an`).
+The games install the public kit from GitHub (`github:gilzero/temple-kit#vX.Y.Z`). This is not a monorepo. Never add workspace links between repos.
 
 ## Rules
 
@@ -50,10 +50,10 @@ The games install the kit from GitHub (`git+ssh://git@github.com/gilzero/temple-
 
 ## Consumers
 
-| Game    | Local bindings kept                                 |
-| :------ | :-------------------------------------------------- |
-| kaiyuan | `storage.ts`, `scene-recovery.ts`, `seal-memory.ts` |
-| jing-an | `storage.ts`, `scene-recovery.ts`, `seal-memory.ts` |
-| xichan  | `perf.ts`                                           |
-| polin   | `perf.ts` (perf telemetry only)                     |
-| zen     | `perf.ts` (perf telemetry only)                     |
+| Game    | Local bindings kept                                                      |
+| :------ | :----------------------------------------------------------------------- |
+| kaiyuan | `storage.ts`, `scene-recovery.ts`, `seal-memory.ts`, `perf.ts`           |
+| jing-an | `storage.ts`, `scene-recovery.ts`, `seal-memory.ts`                      |
+| xichan  | `storage.ts`, `scene-recovery.ts`, `seal-memory.ts`, `perf.ts`           |
+| polin   | `perf.ts` (manual drawn-frame perf telemetry)                            |
+| zen     | `storage.ts`, `perf.ts`, plus direct `prayer-strand` and `lotus-blossom` |

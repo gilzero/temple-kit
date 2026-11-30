@@ -9,7 +9,7 @@ The kit ships TypeScript source. Vite and Bun compile it in the consuming game, 
 ## Install
 
 ```sh
-bun add "git+ssh://git@github.com/gilzero/temple-kit.git#v0.2.0"
+bun add "github:gilzero/temple-kit#v0.3.0"
 ```
 
 Import one module per path. Every module has its own `exports` entry so Vite only bundles what a game uses:
@@ -66,6 +66,9 @@ Where the games had drifted slightly, the difference is an option and the defaul
 - `limewashMatcher(extra)` adds a temple's own limewash colours. `isLimewash` is the base palette.
 - `pathLanternStone("grove")` builds the grove variant. The default is `"walkway"`.
 - `PrayerStrand.draw(position, sway)` trails the silk. `sway` defaults to `0`.
+- `bindMovementWheel(wheel, thumb, onMove, surround)` exposes `setSurround(next)` and `unbind()` for canvas swaps.
+- `createPerfBeacon({ autoFrames: false })` lets paced render loops feed drawn frame intervals via `beacon.frame(ms)`.
+- `createSealMemory({ read, write, isLandmark, landmarkIds })` stores monotonic per-seal keys (`seal.<id>`) with `isSealStorageKey()` and legacy `"seals"` migration.
 - `new Chanting(ctx, bus, unavailable, source)` takes the published audio URL.
 
 ## Injected game state
