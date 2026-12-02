@@ -1,6 +1,6 @@
 {
   "name": "@gilzero/temple-kit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Shared foundation modules for the temple-walk browser games",
   "private": true,
   "type": "module",

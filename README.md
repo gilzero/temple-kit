@@ -37,7 +37,7 @@ import { createPreferenceStore } from "@gilzero/temple-kit/storage";
 | `maple-foliage`     | light painted leaves in wind                |
 | `movement-wheel`    | track directional thumb movement            |
 | `novice-shadows`    | ground the novice during practice           |
-| `orbit`             | orbit and zoom around walkers               |
+| `orbit`             | orbit, zoom and tunable drag look           |
 | `path-lantern`      | illuminate carved granite path lanterns     |
 | `perf-beacon`       | sample anonymous frame timing per visit     |
 | `perf-intake`       | store frame telemetry in Analytics Engine   |

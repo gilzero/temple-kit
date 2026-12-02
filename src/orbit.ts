@@ -13,12 +13,27 @@ type Contact = {
 export interface OrbitOptions {
   /** Lowest camera pitch; below zero the camera dips to look up at eaves. */
   minPitch?: number;
+  /** Pixels a touch may wander and still count as a tap. */
+  touchTapSlop?: number;
+}
+
+/** Turn a drag in pixels into look radians, honouring sensitivity and inverted pitch. */
+export function dragLook(
+  dx: number,
+  dy: number,
+  lookScale = 1,
+  invertY = false,
+): { horizontal: number; vertical: number } {
+  return {
+    horizontal: dx * 0.006 * lookScale,
+    vertical: -dy * 0.004 * lookScale * (invertY ? -1 : 1),
+  };
 }
 
 export function bindOrbit(
   canvas: HTMLCanvasElement,
   tap: (x: number, y: number) => void,
-  { minPitch = 0.08 }: OrbitOptions = {},
+  { minPitch = 0.08, touchTapSlop = 5 }: OrbitOptions = {},
 ) {
   const view = {
     angle: Math.PI / 2,
@@ -28,11 +43,16 @@ export function bindOrbit(
     firstPerson: false,
     bowing: false,
     eyePitch: 0,
+    /** Drag sensitivity multiplier; 1 keeps the original feel. */
+    lookScale: 1,
+    invertY: false,
   };
   const fromEye = () => view.firstPerson && !view.bowing;
   const bound = new AbortController();
   const { signal } = bound;
   const contacts = new Map<number, Contact>();
+  const slopFor = (e: PointerEvent) =>
+    e.pointerType === "mouse" ? 5 : touchTapSlop;
   let pinch = 0;
   const separation = () => {
     const [a, b] = contacts.values();
@@ -80,7 +100,8 @@ export function bindOrbit(
       contact.x = e.clientX;
       contact.y = e.clientY;
       contact.dragged ||=
-        Math.hypot(contact.x - contact.startX, contact.y - contact.startY) > 5;
+        Math.hypot(contact.x - contact.startX, contact.y - contact.startY) >
+        slopFor(e);
       if (contacts.size === 2) {
         const distance = separation();
         if (!fromEye() && pinch && distance) {
@@ -93,7 +114,8 @@ export function bindOrbit(
         }
         pinch = distance;
       } else if (contact.dragged) {
-        look(dx * 0.006, -dy * 0.004);
+        const turn = dragLook(dx, dy, view.lookScale, view.invertY);
+        look(turn.horizontal, turn.vertical);
       }
       if (contact.dragged) {
         canvas.dataset.dragging = "true";
@@ -109,7 +131,8 @@ export function bindOrbit(
       e.type === "pointerup" &&
       contact &&
       !contact.dragged &&
-      Math.hypot(e.clientX - contact.startX, e.clientY - contact.startY) <= 5
+      Math.hypot(e.clientX - contact.startX, e.clientY - contact.startY) <=
+        slopFor(e)
     )
       tap(e.clientX, e.clientY);
   };
